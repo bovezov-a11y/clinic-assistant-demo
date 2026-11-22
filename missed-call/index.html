@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Missed-call text-back · demo</title>
+<meta name="description" content="Step-by-step demo: a missed call turns into a booked job by text, with follow-ups and an owner alert.">
+<style>
+:root{--bg:#f3f5f9;--ink:#18202e;--muted:#667089;--line:#e2e7ef;--brand:#e8590c;--ok:#2f9e44;--blue:#1971c2;--card:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,"Segoe UI",Inter,system-ui,sans-serif}
+.wrap{max-width:1120px;margin:0 auto;padding:26px 16px 40px;display:grid;grid-template-columns:1fr 360px 1fr;gap:22px;align-items:start}
+@media (max-width:1000px){.wrap{grid-template-columns:1fr}}
+h1{font-size:28px;line-height:1.15;margin:6px 0 8px;letter-spacing:-.4px}
+.tag{display:inline-block;background:#fff0e6;color:var(--brand);font-weight:600;font-size:13px;padding:4px 10px;border-radius:999px}
+.lead{color:var(--muted);margin:0 0 14px}
+ol.steps{list-style:none;margin:0;padding:0}
+ol.steps li{display:flex;gap:10px;padding:9px 10px;border-radius:10px;color:var(--muted);transition:background .3s,color .3s}
+ol.steps li b{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--line);color:var(--muted);font-size:13px}
+ol.steps li.on{background:#fff;color:var(--ink);box-shadow:0 2px 10px rgba(20,30,50,.06)}
+ol.steps li.on b{background:var(--brand);color:#fff}
+ol.steps li.done b{background:var(--ok);color:#fff}
+.btns{margin-top:14px;display:flex;gap:8px}
+button{font:inherit;border-radius:9px;padding:9px 14px;cursor:pointer;min-height:40px;border:1px solid var(--line);background:#fff}
+button.primary{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600}
+.phone{background:#101521;border-radius:36px;padding:12px;box-shadow:0 20px 50px rgba(15,25,45,.25)}
+.screen{background:#fff;border-radius:26px;height:640px;display:flex;flex-direction:column;overflow:hidden}
+.bar{padding:14px 16px 10px;border-bottom:1px solid var(--line);text-align:center}
+.bar b{display:block}.bar span{font-size:12px;color:var(--muted)}
+.chat{flex:1;padding:12px;display:flex;flex-direction:column;gap:8px;overflow:hidden;background:#fafbfd}
+.b{max-width:82%;padding:8px 11px;border-radius:16px;font-size:14.5px;line-height:1.35;animation:pop .35s ease}
+.in{background:#e9ecf1;align-self:flex-start;border-bottom-left-radius:5px}
+.out{background:var(--blue);color:#fff;align-self:flex-end;border-bottom-right-radius:5px}
+.call{align-self:center;background:#fff4f0;color:#c2410c;border:1px solid #ffd8c2;border-radius:12px;padding:7px 12px;font-size:13.5px}
+.t{align-self:center;font-size:11.5px;color:var(--muted)}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.side h2{font-size:12px;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted);margin:4px 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:12px}
+.kpi{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kpi div{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px}
+.kpi b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+.kpi span{font-size:12px;color:var(--muted)}
+.alert{border-left:4px solid var(--ok)}
+.alert small{color:var(--muted)}
+.fu{font-size:14px}.fu div{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed var(--line)}
+.fu .on{color:var(--ok);font-weight:600}
+.hide{visibility:hidden}
+.note{font-size:12.5px;color:var(--muted);margin-top:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section>
+    <span class="tag">Demo · trades business</span>
+    <h1>A missed call becomes a booked job, by text</h1>
+    <p class="lead">The plumber is under a sink and can't pick up. Five seconds later the caller gets a text, books a time, and the owner gets the job details.</p>
+    <ol class="steps" id="steps">
+      <li><b>1</b><span>Call goes unanswered at 7:42 PM</span></li>
+      <li><b>2</b><span>Text-back within 5 seconds, with a booking link</span></li>
+      <li><b>3</b><span>Caller describes the problem</span></li>
+      <li><b>4</b><span>AI asks one safety question and offers two time slots</span></li>
+      <li><b>5</b><span>Slot booked into the calendar</span></li>
+      <li><b>6</b><span>Owner alert with the job summary</span></li>
+      <li><b>7</b><span>Quote follow-ups on day 1, 3 and 7 if needed</span></li>
+    </ol>
+    <div class="btns"><button class="primary" id="play">▶ Play</button><button id="next">Next step</button><button id="reset">Reset</button></div>
+    <p class="note">Simulation of the flow for a fictional company ("Rivera Plumbing"). In a real setup: Twilio (number, call status, SMS), n8n (logic, waits, follow-ups), an LLM for replies, and the client's calendar and CRM.</p>
+  </section>
+
+  <section class="phone" aria-label="Customer's phone">
+    <div class="screen">
+      <div class="bar"><b>Rivera Plumbing</b><span>(555) 010-2030</span></div>
+      <div class="chat" id="chat" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section class="side">
+    <h2>Owner's view</h2>
+    <div class="kpi"><div><b id="k1">0</b><span>missed calls recovered</span></div><div><b id="k2">–</b><span>first reply time</span></div></div>
+    <div class="card alert hide" id="alert" style="margin-top:12px"><b>New job booked</b><br>Water heater leak · John · tomorrow 8–10 AM<br><small>Source: missed call → text · valve already shut</small></div>
+    <div class="card fu hide" id="fu"><b>Quote follow-ups</b>
+      <div><span>Day 1 · "Any questions about the quote?"</span><span id="f1">scheduled</span></div>
+      <div><span>Day 3 · "Still want us to fix it?"</span><span id="f3">scheduled</span></div>
+      <div><span>Day 7 · last check-in</span><span id="f7">scheduled</span></div>
+      <small>Stops automatically when the customer replies or books.</small></div>
+  </section>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const S=[
+ ()=>add('<div class="call">📞 Missed call · 7:42 PM</div>'),
+ ()=>{add('<div class="t">7:42 PM · 5 seconds later</div>');add('<div class="b out">Hi, this is Rivera Plumbing. Sorry we missed your call, we\'re on a job right now. Reply with what you need, or pick a time here: rivera.example/book</div>');$("k1").textContent="1";$("k2").textContent="5 s"},
+ ()=>add('<div class="b in">Water heater is leaking in the basement</div>'),
+ ()=>add('<div class="b out">Got it. Is water still coming out? If so, turn the cold-water valve on top of the heater to stop it. A tech can come tomorrow 8–10 AM or 1–3 PM. Which works?</div>'),
+ ()=>{add('<div class="b in">Valve is off. 8-10 please, I\'m John</div>');add('<div class="b out">Booked, John: tomorrow 8–10 AM. You\'ll get a text when the tech is on the way.</div>')},
+ ()=>$("alert").classList.remove("hide"),
+ ()=>{$("fu").classList.remove("hide");["f1","f3","f7"].forEach((id,i)=>setTimeout(()=>{$(id).textContent=i?"scheduled":"sent";$(id).className=i?"":"on"},400))}
+];
+let i=0,timer=null;
+function add(h){$("chat").insertAdjacentHTML("beforeend",h)}
+function mark(){[...$("steps").children].forEach((li,k)=>{li.className=k<i-1?"done":k===i-1?"on":""})}
+function step(){if(i>=S.length)return false;S[i]();i++;mark();return true}
+function reset(){clearInterval(timer);timer=null;i=0;$("chat").innerHTML="";$("k1").textContent="0";$("k2").textContent="–";$("alert").classList.add("hide");$("fu").classList.add("hide");mark();$("play").textContent="▶ Play"}
+$("next").onclick=()=>{clearInterval(timer);timer=null;step()};
+$("reset").onclick=reset;
+$("play").onclick=()=>{if(timer){clearInterval(timer);timer=null;$("play").textContent="▶ Play";return}if(i>=S.length)reset();$("play").textContent="❚❚ Pause";step();timer=setInterval(()=>{if(!step()){clearInterval(timer);timer=null;$("play").textContent="▶ Replay"}},2200)};
+// ?step=N renders the first N steps instantly (used for screenshots and the video)
+const n=+new URLSearchParams(location.search).get("step"); if(n){for(let k=0;k<n;k++)step();document.querySelectorAll(".b").forEach(b=>b.style.animation="none")}
+</script>
+</body>
+</html>

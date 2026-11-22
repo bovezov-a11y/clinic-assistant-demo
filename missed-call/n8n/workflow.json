@@ -1,0 +1,574 @@
+{
+ "name": "Missed-call text-back + follow-ups (template)",
+ "nodes": [
+  {
+   "parameters": {
+    "httpMethod": "POST",
+    "path": "call-status",
+    "responseMode": "onReceived"
+   },
+   "name": "Twilio call status",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2,
+   "position": [
+    0,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "combinator": "or",
+     "conditions": [
+      {
+       "leftValue": "={{$json.body.CallStatus}}",
+       "rightValue": "no-answer",
+       "operator": {
+        "type": "string",
+        "operation": "equals"
+       }
+      },
+      {
+       "leftValue": "={{$json.body.CallStatus}}",
+       "rightValue": "busy",
+       "operator": {
+        "type": "string",
+        "operation": "equals"
+       }
+      },
+      {
+       "leftValue": "={{$json.body.CallStatus}}",
+       "rightValue": "failed",
+       "operator": {
+        "type": "string",
+        "operation": "equals"
+       }
+      }
+     ]
+    }
+   },
+   "name": "Missed?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2,
+   "position": [
+    220,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "=https://api.twilio.com/2010-04-01/Accounts/{{$env.TWILIO_SID}}/Messages.json",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpBasicAuth",
+    "sendBody": true,
+    "contentType": "form-urlencoded",
+    "bodyParameters": {
+     "parameters": [
+      {
+       "name": "To",
+       "value": "={{$json.body.From}}"
+      },
+      {
+       "name": "From",
+       "value": "={{$env.BUSINESS_NUMBER}}"
+      },
+      {
+       "name": "Body",
+       "value": "=Hi, this is {{$env.BUSINESS_NAME}}. Sorry we missed your call, we're on a job right now. Reply with what you need, or pick a time here: {{$env.BOOKING_URL}}"
+      }
+     ]
+    }
+   },
+   "name": "Text back",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    440,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "operation": "append",
+    "documentId": "={{$env.LEADS_SHEET_ID}}",
+    "sheetName": "Leads",
+    "columns": {
+     "mappingMode": "autoMapInputData"
+    }
+   },
+   "name": "Log lead",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.5,
+   "position": [
+    660,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "httpMethod": "POST",
+    "path": "sms-in",
+    "responseMode": "onReceived"
+   },
+   "name": "Incoming SMS",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2,
+   "position": [
+    0,
+    260
+   ]
+  },
+  {
+   "parameters": {
+    "resource": "text",
+    "operation": "message",
+    "messages": {
+     "values": [
+      {
+       "role": "system",
+       "content": "=You answer SMS for {{$env.BUSINESS_NAME}}, a {{$env.TRADE}} company. Max 2 short sentences. If there is active damage (water, gas, sparks), give one safety step first. Offer the two next free slots: {{$env.NEXT_SLOTS}}. Never quote prices. If the customer picks a slot, confirm it and end with BOOKED:<slot>:<name>:<problem>."
+      },
+      {
+       "role": "user",
+       "content": "={{$json.body.Body}}"
+      }
+     ]
+    }
+   },
+   "name": "AI reply",
+   "type": "@n8n/n8n-nodes-langchain.openAi",
+   "typeVersion": 1.8,
+   "position": [
+    220,
+    260
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "=https://api.twilio.com/2010-04-01/Accounts/{{$env.TWILIO_SID}}/Messages.json",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpBasicAuth",
+    "sendBody": true,
+    "contentType": "form-urlencoded",
+    "bodyParameters": {
+     "parameters": [
+      {
+       "name": "To",
+       "value": "={{$('Incoming SMS').item.json.body.From}}"
+      },
+      {
+       "name": "From",
+       "value": "={{$env.BUSINESS_NUMBER}}"
+      },
+      {
+       "name": "Body",
+       "value": "={{$json.message.content.split('BOOKED:')[0].trim()}}"
+      }
+     ]
+    }
+   },
+   "name": "Send reply",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    440,
+    260
+   ]
+  },
+  {
+   "parameters": {
+    "conditions": {
+     "conditions": [
+      {
+       "leftValue": "={{$('AI reply').item.json.message.content}}",
+       "rightValue": "BOOKED:",
+       "operator": {
+        "type": "string",
+        "operation": "contains"
+       }
+      }
+     ]
+    }
+   },
+   "name": "Booked?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2,
+   "position": [
+    660,
+    260
+   ]
+  },
+  {
+   "parameters": {
+    "calendar": "={{$env.CALENDAR_ID}}",
+    "start": "={{$now}}",
+    "end": "={{$now.plus(2,'hours')}}",
+    "additionalFields": {
+     "summary": "={{$('AI reply').item.json.message.content.split('BOOKED:')[1]}}"
+    }
+   },
+   "name": "Calendar event",
+   "type": "n8n-nodes-base.googleCalendar",
+   "typeVersion": 1.3,
+   "position": [
+    880,
+    180
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "=https://api.twilio.com/2010-04-01/Accounts/{{$env.TWILIO_SID}}/Messages.json",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpBasicAuth",
+    "sendBody": true,
+    "contentType": "form-urlencoded",
+    "bodyParameters": {
+     "parameters": [
+      {
+       "name": "To",
+       "value": "={{$env.OWNER_PHONE}}"
+      },
+      {
+       "name": "From",
+       "value": "={{$env.BUSINESS_NUMBER}}"
+      },
+      {
+       "name": "Body",
+       "value": "=New job booked: {{$('AI reply').item.json.message.content.split('BOOKED:')[1]}} (from a missed call)"
+      }
+     ]
+    }
+   },
+   "name": "Alert owner",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1100,
+    180
+   ]
+  },
+  {
+   "parameters": {
+    "amount": 1,
+    "unit": "days"
+   },
+   "name": "Wait 1 day",
+   "type": "n8n-nodes-base.wait",
+   "typeVersion": 1.1,
+   "position": [
+    880,
+    360
+   ]
+  },
+  {
+   "parameters": {
+    "operation": "lookup",
+    "documentId": "={{$env.LEADS_SHEET_ID}}",
+    "sheetName": "Leads",
+    "lookupColumn": "phone",
+    "lookupValue": "={{$('Incoming SMS').item.json.body.From}}"
+   },
+   "name": "Still open? d1",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.5,
+   "position": [
+    1100,
+    360
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "=https://api.twilio.com/2010-04-01/Accounts/{{$env.TWILIO_SID}}/Messages.json",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpBasicAuth",
+    "sendBody": true,
+    "contentType": "form-urlencoded",
+    "bodyParameters": {
+     "parameters": [
+      {
+       "name": "To",
+       "value": "={{$('Incoming SMS').item.json.body.From}}"
+      },
+      {
+       "name": "From",
+       "value": "={{$env.BUSINESS_NUMBER}}"
+      },
+      {
+       "name": "Body",
+       "value": "=Hi, {{$env.BUSINESS_NAME}} here. Any questions about the quote? Happy to help."
+      }
+     ]
+    }
+   },
+   "name": "Follow-up d1",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1320,
+    360
+   ]
+  },
+  {
+   "parameters": {
+    "amount": 2,
+    "unit": "days"
+   },
+   "name": "Wait 2 days",
+   "type": "n8n-nodes-base.wait",
+   "typeVersion": 1.1,
+   "position": [
+    1540,
+    360
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "=https://api.twilio.com/2010-04-01/Accounts/{{$env.TWILIO_SID}}/Messages.json",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpBasicAuth",
+    "sendBody": true,
+    "contentType": "form-urlencoded",
+    "bodyParameters": {
+     "parameters": [
+      {
+       "name": "To",
+       "value": "={{$('Incoming SMS').item.json.body.From}}"
+      },
+      {
+       "name": "From",
+       "value": "={{$env.BUSINESS_NUMBER}}"
+      },
+      {
+       "name": "Body",
+       "value": "=Still want us to fix it? Reply with a time that works and we'll book you in."
+      }
+     ]
+    }
+   },
+   "name": "Follow-up d3",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1760,
+    360
+   ]
+  },
+  {
+   "parameters": {
+    "amount": 4,
+    "unit": "days"
+   },
+   "name": "Wait 4 days",
+   "type": "n8n-nodes-base.wait",
+   "typeVersion": 1.1,
+   "position": [
+    1980,
+    360
+   ]
+  },
+  {
+   "parameters": {
+    "method": "POST",
+    "url": "=https://api.twilio.com/2010-04-01/Accounts/{{$env.TWILIO_SID}}/Messages.json",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpBasicAuth",
+    "sendBody": true,
+    "contentType": "form-urlencoded",
+    "bodyParameters": {
+     "parameters": [
+      {
+       "name": "To",
+       "value": "={{$('Incoming SMS').item.json.body.From}}"
+      },
+      {
+       "name": "From",
+       "value": "={{$env.BUSINESS_NUMBER}}"
+      },
+      {
+       "name": "Body",
+       "value": "=Last check-in from {{$env.BUSINESS_NAME}}. If you still need help, just reply here."
+      }
+     ]
+    }
+   },
+   "name": "Follow-up d7",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2200,
+    360
+   ]
+  }
+ ],
+ "connections": {
+  "Twilio call status": {
+   "main": [
+    [
+     {
+      "node": "Missed?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Missed?": {
+   "main": [
+    [
+     {
+      "node": "Text back",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Text back": {
+   "main": [
+    [
+     {
+      "node": "Log lead",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Incoming SMS": {
+   "main": [
+    [
+     {
+      "node": "AI reply",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "AI reply": {
+   "main": [
+    [
+     {
+      "node": "Send reply",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Send reply": {
+   "main": [
+    [
+     {
+      "node": "Booked?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Booked?": {
+   "main": [
+    [
+     {
+      "node": "Calendar event",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Wait 1 day",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Calendar event": {
+   "main": [
+    [
+     {
+      "node": "Alert owner",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Wait 1 day": {
+   "main": [
+    [
+     {
+      "node": "Still open? d1",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Still open? d1": {
+   "main": [
+    [
+     {
+      "node": "Follow-up d1",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Follow-up d1": {
+   "main": [
+    [
+     {
+      "node": "Wait 2 days",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Wait 2 days": {
+   "main": [
+    [
+     {
+      "node": "Follow-up d3",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Follow-up d3": {
+   "main": [
+    [
+     {
+      "node": "Wait 4 days",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Wait 4 days": {
+   "main": [
+    [
+     {
+      "node": "Follow-up d7",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1"
+ }
+}
