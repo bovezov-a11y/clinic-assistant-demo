@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Asystent kliniki · demo MYBB</title>
+<meta name="description" content="Interaktywne demo asystenta, który odpowiada pacjentom kliniki 24/7, zbiera prośby o wizytę i przekazuje sprawy recepcji.">
+<style>
+:root{--bg:#f4f6fa;--card:#fff;--ink:#1b2433;--muted:#66728a;--line:#e3e8f0;--brand:#1e7a8c;--brand2:#e8f5f7;--me:#1e7a8c;--warn:#fff4e0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,"Segoe UI",Inter,system-ui,sans-serif}
+.wrap{max-width:1040px;margin:0 auto;padding:28px 16px 48px;display:grid;grid-template-columns:1fr 400px;gap:28px;align-items:start}
+@media (max-width:880px){.wrap{grid-template-columns:1fr}}
+h1{font-size:30px;line-height:1.15;margin:6px 0 10px;letter-spacing:-.4px}
+.tag{display:inline-block;background:var(--brand2);color:var(--brand);font-weight:600;font-size:13px;padding:4px 10px;border-radius:999px}
+.lead{color:var(--muted);font-size:17px;margin:0 0 18px}
+ul.pts{list-style:none;padding:0;margin:0 0 20px}
+ul.pts li{padding:8px 0 8px 30px;position:relative;border-bottom:1px solid var(--line)}
+ul.pts li:before{content:"✓";position:absolute;left:4px;color:var(--brand);font-weight:700}
+.cta{display:inline-block;background:var(--brand);color:#fff;text-decoration:none;padding:12px 18px;border-radius:10px;font-weight:600}
+.note{font-size:13px;color:var(--muted);margin-top:14px}
+.lang{float:right;font-size:13px}
+.lang button{border:1px solid var(--line);background:#fff;border-radius:7px;padding:4px 9px;cursor:pointer;min-height:32px}
+.lang button[aria-pressed=true]{border-color:var(--brand);color:var(--brand);font-weight:600}
+.phone{background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:0 18px 50px rgba(20,40,70,.12);overflow:hidden;display:flex;flex-direction:column;height:640px;max-height:82vh}
+.top{background:var(--brand);color:#fff;padding:14px 16px;display:flex;gap:10px;align-items:center}
+.av{width:38px;height:38px;border-radius:50%;background:#fff3;display:grid;place-items:center;font-weight:700}
+.top b{display:block}.top span{font-size:12.5px;opacity:.85}
+.msgs{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:8px;background:#f7f9fc}
+.m{max-width:84%;padding:9px 12px;border-radius:14px;white-space:pre-line;font-size:15px}
+.bot{background:#fff;border:1px solid var(--line);align-self:flex-start;border-bottom-left-radius:4px}
+.me{background:var(--me);color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
+.sys{align-self:center;font-size:12.5px;color:var(--muted);background:var(--warn);padding:5px 10px;border-radius:8px}
+.quick{display:flex;flex-wrap:wrap;gap:6px;padding:8px 12px;border-top:1px solid var(--line)}
+.quick button{border:1px solid var(--brand);color:var(--brand);background:#fff;border-radius:999px;padding:7px 11px;font-size:13.5px;cursor:pointer;min-height:36px}
+form{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line)}
+input{flex:1;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit;min-height:44px}
+form button{background:var(--brand);color:#fff;border:0;border-radius:10px;padding:0 16px;font-weight:600;cursor:pointer;min-height:44px}
+footer{max-width:1040px;margin:0 auto;padding:0 16px 30px;color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section>
+    <span class="tag" id="tag">Interaktywne demo</span>
+    <div class="lang"><button type="button" data-l="pl" aria-pressed="true">PL</button> <button type="button" data-l="en" aria-pressed="false">EN</button></div>
+    <h1 id="h1">Asystent, który odpisuje pacjentom, kiedy recepcja jest zamknięta</h1>
+    <p class="lead" id="lead">Wieczorem i w weekend pacjenci piszą na Instagramie, Messengerze i na stronie. Asystent odpowiada od razu, zbiera prośby o wizytę, a rano recepcja ma wszystko w jednym miejscu.</p>
+    <ul class="pts" id="pts"></ul>
+    <a class="cta" id="cta" href="mailto:contact.bayram.pl@gmail.com?subject=Demo%20asystenta%20dla%20kliniki">Umów 10-minutowe demo</a>
+    <p class="note" id="note">To demo pokazuje przykładową klinikę („Lumen Dental”, fikcyjna). Odpowiedzi są przygotowane na potrzeby pokazu. Prawdziwy asystent korzysta z AI i z informacji Państwa kliniki (cennik, godziny, lekarze). Zawsze przedstawia się jako asystent i nie udziela porad medycznych.</p>
+  </section>
+  <section class="phone" aria-label="Okno czatu">
+    <div class="top"><div class="av">LD</div><div><b>Lumen Dental</b><span id="sub">asystent · odpowiada od razu</span></div></div>
+    <div class="msgs" id="msgs" aria-live="polite"></div>
+    <div class="quick" id="quick"></div>
+    <form id="f"><input id="in" autocomplete="off" aria-label="Wiadomość"><button id="send">Wyślij</button></form>
+  </section>
+</div>
+<footer>MYBB · Bayram Ovezov · Warszawa · <a href="mailto:contact.bayram.pl@gmail.com">contact.bayram.pl@gmail.com</a></footer>
+<script>
+const T={
+ pl:{tag:"Interaktywne demo",h1:"Asystent, który odpisuje pacjentom, kiedy recepcja jest zamknięta",
+  lead:"Wieczorem i w weekend pacjenci piszą na Instagramie, Messengerze i na stronie. Asystent odpowiada od razu, zbiera prośby o wizytę, a rano recepcja ma wszystko w jednym miejscu.",
+  pts:["Odpowiada 24/7 po polsku, angielsku i ukraińsku","Zbiera prośby o wizytę: zabieg, termin, imię, telefon","Pilne sprawy od razu przekazuje człowiekowi","Nie udziela porad medycznych i mówi, że jest asystentem","Działa na Instagramie, Messengerze, WhatsAppie i na stronie"],
+  cta:"Umów 10-minutowe demo",note:"To demo pokazuje przykładową klinikę („Lumen Dental”, fikcyjna). Odpowiedzi są przygotowane na potrzeby pokazu. Prawdziwy asystent korzysta z AI i z informacji Państwa kliniki (cennik, godziny, lekarze). Zawsze przedstawia się jako asystent i nie udziela porad medycznych.",
+  sub:"asystent · odpowiada od razu",send:"Wyślij",ph:"Napisz wiadomość…",
+  hi:"Dzień dobry! Jestem wirtualnym asystentem kliniki Lumen Dental. Mogę podać ceny i godziny albo przyjąć prośbę o wizytę. W czym mogę pomóc?",
+  q:["Ile kosztuje wybielanie?","Wolny termin w sobotę?","Boli mnie ząb","Godziny otwarcia"],
+  price:"Wybielanie lampą w gabinecie: 1 200 zł, nakładki domowe: 900 zł. Przed zabiegiem jest krótka konsultacja (150 zł, odliczana od ceny). Mam zapisać Panią/Pana na konsultację?",
+  sat:"W soboty przyjmujemy 9:00–14:00. Najbliższe wolne godziny w tę sobotę to 10:30 i 12:00. Którą godzinę wolisz? Recepcja potwierdzi wizytę SMS-em.",
+  pain:"Przykro mi, że boli. Jeśli ból jest silny, pojawiła się opuchlizna albo gorączka, proszę zadzwonić od razu: +48 600 000 000 (dyżur do 20:00). Nie mogę ocenić objawów, ale mogę przekazać pilną prośbę o wizytę lekarzowi dyżurnemu. Przekazać?",
+  hours:"Pn–Pt 8:00–20:00, sob. 9:00–14:00. Pacjenci z bólem są przyjmowani tego samego dnia, jeśli to możliwe.",
+  yes:"Świetnie. Podaj proszę imię i numer telefonu, a recepcja oddzwoni rano (lub od razu, jeśli to pilne).",
+  got:"Dziękuję! Zapisałem prośbę: {d}. Recepcja odezwie się jutro do 9:00. Czy mogę pomóc w czymś jeszcze?",
+  handoff:"Dobre pytanie. Nie chcę zgadywać, więc przekażę je recepcji, która odpowie rano. Mogę jeszcze podać ceny, godziny albo przyjąć prośbę o wizytę.",
+  sys:"↳ w tym momencie recepcja dostaje powiadomienie z podsumowaniem rozmowy"},
+ en:{tag:"Interactive demo",h1:"An assistant that answers patients when reception is closed",
+  lead:"In the evening and at weekends patients message on Instagram, Messenger and the website. The assistant replies right away, collects booking requests, and in the morning reception has everything in one place.",
+  pts:["Replies 24/7 in Polish, English and Ukrainian","Collects booking requests: treatment, time, name, phone","Hands urgent cases to a human straight away","Gives no medical advice and says it is an assistant","Works on Instagram, Messenger, WhatsApp and your website"],
+  cta:"Book a 10-minute demo",note:"This demo shows a sample clinic (“Lumen Dental”, fictional). Answers are prepared for the demo. The real assistant uses AI and your clinic's own information (prices, hours, doctors). It always introduces itself as an assistant and gives no medical advice.",
+  sub:"assistant · replies instantly",send:"Send",ph:"Type a message…",
+  hi:"Hello! I'm the virtual assistant of Lumen Dental. I can tell you prices and opening hours or take a booking request. How can I help?",
+  q:["How much is whitening?","Free slot on Saturday?","I have a toothache","Opening hours"],
+  price:"In-office whitening: 1,200 PLN, home trays: 900 PLN. There's a short consultation first (150 PLN, deducted from the price). Shall I book you a consultation?",
+  sat:"On Saturdays we're open 9:00–14:00. The next free times this Saturday are 10:30 and 12:00. Which do you prefer? Reception will confirm by SMS.",
+  pain:"Sorry to hear that. If the pain is strong, or there's swelling or fever, please call right away: +48 600 000 000 (on duty until 20:00). I can't assess symptoms, but I can pass an urgent visit request to the doctor on duty. Shall I?",
+  hours:"Mon–Fri 8:00–20:00, Sat 9:00–14:00. Patients in pain are seen the same day whenever possible.",
+  yes:"Great. Please send your name and phone number and reception will call you back in the morning (or right away if it's urgent).",
+  got:"Thank you! I've saved your request: {d}. Reception will get back to you tomorrow by 9:00. Anything else I can help with?",
+  handoff:"Good question. I don't want to guess, so I'll pass it to reception and they'll reply in the morning. I can still give prices, opening hours or take a booking request.",
+  sys:"↳ at this point reception gets a notification with a summary of the chat"}};
+let L="pl", want=null;
+const $=id=>document.getElementById(id);
+function add(text,cls){const d=document.createElement("div");d.className="m "+cls;d.textContent=text;$("msgs").appendChild(d);$("msgs").scrollTop=1e9}
+function bot(text,after){setTimeout(()=>{add(text,"bot");after&&after()},450)}
+function intent(t){t=t.toLowerCase();
+  if(/wybiel|whiten|cen|koszt|price|cost|ile/.test(t))return"price";
+  if(/sobot|saturday|termin|wizyt|slot|book|zapis/.test(t))return"sat";
+  if(/bol|boli|ból|pain|ache|opuch|swell|pilne|urgent/.test(t))return"pain";
+  if(/godzin|otwar|hour|open/.test(t))return"hours";
+  if(/^(tak|yes|ok|chętnie|poproszę|sure|please)/.test(t))return"yes";
+  return null}
+function reply(t){
+  const k=T[L];
+  if(want){const d=t.trim();want=null;bot(k.got.replace("{d}",d.slice(0,60)),()=>add(k.sys,"sys"));return}
+  const i=intent(t);
+  if(i==="yes"){want="contact";bot(k.yes);return}
+  if(i)bot(k[i]);else bot(k.handoff,()=>add(k.sys,"sys"));
+}
+function send(t){if(!t.trim())return;add(t,"me");reply(t)}
+function render(){
+  const k=T[L];document.documentElement.lang=L;
+  ["tag","h1","lead","cta","note","sub"].forEach(id=>$(id).textContent=k[id]);
+  $("pts").innerHTML=k.pts.map(p=>`<li>${p}</li>`).join("");
+  $("in").placeholder=k.ph;$("send").textContent=k.send;
+  $("quick").innerHTML="";k.q.forEach(q=>{const b=document.createElement("button");b.type="button";b.textContent=q;b.onclick=()=>send(q);$("quick").appendChild(b)});
+  $("msgs").innerHTML="";want=null;add(k.hi,"bot");
+}
+document.querySelectorAll(".lang button").forEach(b=>b.onclick=()=>{L=b.dataset.l;document.querySelectorAll(".lang button").forEach(x=>x.setAttribute("aria-pressed",x===b));render()});
+$("f").onsubmit=e=>{e.preventDefault();send($("in").value);$("in").value=""};
+render();
+</script>
+</body>
+</html>
