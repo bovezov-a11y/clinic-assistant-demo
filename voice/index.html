@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Voice Receptionist · live demo</title>
+<meta name="description" content="Talk to Ava, an AI phone receptionist for a plumbing business. She checks urgency, takes the details and books a free estimate.">
+<style>
+:root{--bg:#f3f5f9;--ink:#18202e;--muted:#5d677e;--line:#e2e7ef;--brand:#e8590c;--ok:#2f9e44;--blue:#1971c2;--card:#fff;--bubble:#e9ecf1}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1420;--ink:#e8ecf4;--muted:#9aa4ba;--line:#273046;--card:#161d2c;--bubble:#232c40}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,"Segoe UI",Inter,system-ui,sans-serif}
+.wrap{max-width:1040px;margin:0 auto;padding:28px 16px 48px;display:grid;grid-template-columns:1.05fr 1fr;gap:28px;align-items:start}
+@media (max-width:900px){.wrap{grid-template-columns:1fr}}
+.tag{display:inline-block;background:#fff0e6;color:var(--brand);font-weight:600;font-size:13px;padding:4px 10px;border-radius:999px}
+h1{font-size:30px;line-height:1.15;margin:10px 0 8px;letter-spacing:-.4px}
+.lead{color:var(--muted);margin:0 0 18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin-bottom:14px}
+.card h2{font-size:12px;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+.card ul{margin:0;padding-left:18px}.card li{margin:3px 0}
+.try{display:flex;flex-wrap:wrap;gap:8px}
+.try span{background:var(--bubble);border-radius:999px;padding:5px 11px;font-size:14px}
+.callbox{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px;text-align:center;box-shadow:0 18px 44px rgba(15,25,45,.10)}
+.avatar{width:96px;height:96px;border-radius:50%;margin:4px auto 10px;display:grid;place-items:center;font-size:40px;background:linear-gradient(135deg,#ffd8c2,#e8590c);color:#fff;transition:transform .12s}
+.who b{display:block;font-size:19px}.who span{color:var(--muted);font-size:14px}
+#status{margin:12px 0 14px;font-size:14px;color:var(--muted);min-height:21px}
+button{font:inherit;border-radius:999px;padding:13px 26px;cursor:pointer;min-height:48px;border:0;font-weight:600}
+#callBtn{background:var(--ok);color:#fff}
+#callBtn.live{background:#e03131}
+#callBtn:disabled{opacity:.6;cursor:wait}
+#log{margin-top:16px;text-align:left;max-height:340px;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
+.b{max-width:86%;padding:8px 12px;border-radius:16px;font-size:14.5px;line-height:1.38}
+.ai{background:var(--bubble);align-self:flex-start;border-bottom-left-radius:5px}
+.me{background:var(--blue);color:#fff;align-self:flex-end;border-bottom-right-radius:5px}
+.note{font-size:13px;color:var(--muted);margin-top:14px}
+footer{max-width:1040px;margin:0 auto;padding:0 16px 30px;color:var(--muted);font-size:13px}
+a{color:var(--blue)}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <section>
+    <span class="tag">Live demo · AI voice receptionist</span>
+    <h1>Talk to Ava, the AI receptionist for a plumbing business</h1>
+    <p class="lead">Press the green button, allow the microphone and talk as if you were calling a plumber. Ava answers like a real front desk: she checks if it's urgent, takes your details and books a free on-site estimate.</p>
+
+    <div class="card">
+      <h2>What she does</h2>
+      <ul>
+        <li>Asks one question at a time: problem, urgency, name, ZIP code, callback number.</li>
+        <li>Active leak? Tells you to shut the main valve and flags it urgent.</li>
+        <li>Gas smell? Tells you to leave the house and call 911. No booking.</li>
+        <li>Only states the business's real facts. No made-up prices or services.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>Try saying</h2>
+      <div class="try">
+        <span>"My kitchen sink is leaking."</span>
+        <span>"Water is everywhere, it's flooding!"</span>
+        <span>"How much is a new water heater?"</span>
+        <span>"Do you install solar panels?"</span>
+        <span>"I smell gas."</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Built with</h2>
+      <p style="margin:0">Vapi (voice), GPT-4.1 (reasoning), a closed fact list and safety rules in the prompt. The same receptionist also runs as a text agent in GoHighLevel (missed-call text-back and website chat).</p>
+    </div>
+  </section>
+
+  <section class="callbox" aria-live="polite">
+    <div class="avatar" id="avatar" aria-hidden="true">☎</div>
+    <div class="who"><b>Ava · Rivera Plumbing</b><span>Demo business in Austin, TX</span></div>
+    <div id="status">Ready when you are.</div>
+    <button id="callBtn" type="button">Call Ava</button>
+    <div id="log"></div>
+    <p class="note">Demo: "Rivera Plumbing" is a sample business and bookings are not real. Calls end automatically after 3 minutes. Works best in Chrome or Safari with headphones.</p>
+  </section>
+</main>
+<footer>Built by Bayram Ovezov · MYBB · <a href="../missed-call/">See the missed-call text-back demo</a></footer>
+
+<script type="module">
+import Vapi from "https://esm.sh/@vapi-ai/web@3.0.1";
+const PUBLIC_KEY = "42f35c60-63ba-48bf-9e6b-3073ec4a35b1"; // public client key, limited to this site and this assistant
+const ASSISTANT_ID = "312e7ff8-2974-46e3-9e28-71c64a61400e";
+const MAX_MS = 3 * 60 * 1000;
+
+const btn = document.getElementById("callBtn");
+const status = document.getElementById("status");
+const log = document.getElementById("log");
+const avatar = document.getElementById("avatar");
+const vapi = new Vapi(PUBLIC_KEY);
+let live = false, timer = null, partial = null;
+
+function setLive(on) {
+  live = on;
+  btn.classList.toggle("live", on);
+  btn.textContent = on ? "End call" : "Call Ava";
+  btn.disabled = false;
+}
+function bubble(role, text) {
+  const d = document.createElement("div");
+  d.className = "b " + (role === "assistant" ? "ai" : "me");
+  d.textContent = text;
+  log.appendChild(d);
+  log.scrollTop = log.scrollHeight;
+  return d;
+}
+
+btn.addEventListener("click", async () => {
+  if (live) { vapi.stop(); return; }
+  btn.disabled = true;
+  status.textContent = "Connecting… allow the microphone if asked.";
+  log.innerHTML = "";
+  try {
+    await vapi.start(ASSISTANT_ID);
+  } catch (e) {
+    status.textContent = "Couldn't start the call. Please check microphone access and try again.";
+    btn.disabled = false;
+  }
+});
+
+vapi.on("call-start", () => {
+  setLive(true);
+  status.textContent = "Connected. Ava is listening.";
+  timer = setTimeout(() => vapi.stop(), MAX_MS);
+});
+vapi.on("call-end", () => {
+  setLive(false);
+  clearTimeout(timer);
+  status.textContent = "Call ended. Press the button to call again.";
+  avatar.style.transform = "";
+});
+vapi.on("speech-start", () => { status.textContent = "Ava is speaking…"; });
+vapi.on("speech-end", () => { status.textContent = "Your turn."; });
+vapi.on("volume-level", (v) => { avatar.style.transform = "scale(" + (1 + Math.min(v, 1) * 0.15) + ")"; });
+vapi.on("message", (m) => {
+  if (m.type !== "transcript") return;
+  if (m.transcriptType === "partial") {
+    if (!partial || partial.dataset.role !== m.role) { partial = bubble(m.role, m.transcript); partial.dataset.role = m.role; }
+    else partial.textContent = m.transcript;
+  } else {
+    if (partial && partial.dataset.role === m.role) { partial.textContent = m.transcript; partial = null; }
+    else bubble(m.role, m.transcript);
+  }
+});
+vapi.on("error", () => {
+  status.textContent = "Something went wrong. Please try again in a moment.";
+  setLive(false);
+});
+</script>
+</body>
+</html>
